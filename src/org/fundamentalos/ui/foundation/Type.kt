@@ -18,20 +18,20 @@ package org.fundamentalos.ui.foundation
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.DeviceFontFamilyName
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import org.fundamentalos.ui.R
 
-private val inter = HashMap<Pair<Float, Int>, FontFamily>()
+private val sans = HashMap<Pair<Float, Int>, FontFamily>()
 
-/** Inter in the given weight, with the optical size that belongs to the text size. */
-fun inter(size: Float, weight: Int): FontFamily = inter.getOrPut(size to weight) {
-    FontFamily(Font(R.font.inter, FontWeight(weight),
+/** The font of the system, Fundamental Sans, in the given weight, with the optical size that belongs to the text size. */
+fun sans(size: Float, weight: Int): FontFamily = sans.getOrPut(size to weight) {
+    FontFamily(Font(DeviceFontFamilyName("sans-serif"), FontWeight(weight),
         variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.opticalSizing(size.sp))))
 }
 
 fun textStyle(size: Float, weight: Int = 500, color: Color = Color.White) =
-    TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = inter(size, weight))
+    TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = sans(size, weight))

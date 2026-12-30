@@ -24,18 +24,15 @@ license {
     visibility: [":__subpackages__"],
     license_kinds: [
         "SPDX-license-identifier-Apache-2.0",
-        "SPDX-license-identifier-OFL", // the Inter font
     ],
     license_text: [
         "LICENSE",
-        "Inter-OFL.txt",
     ],
 }
 
 android_library {
     name: "FundamentalUi",
     srcs: ["src/**/*.kt"],
-    resource_dirs: ["res"],
     manifest: "AndroidManifest.xml",
     sdk_version: "current",
     min_sdk_version: "36",

@@ -17,4 +17,4 @@ The parts the user interface of FundamentalOS is made of, for Compose. Link `Fun
 `component` may use all the others, `foundation` none of them, and the three in between only `foundation`. What only one
 app needs stays in that app until a second one needs it.
 
-`res/font/inter.ttf` is [Inter](https://github.com/rsms/inter), see `Inter-OFL.txt`.
+Text is in the default font of the system, Fundamental Sans.
