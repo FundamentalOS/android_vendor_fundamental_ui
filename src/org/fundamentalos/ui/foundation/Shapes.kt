@@ -25,8 +25,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.addOutline
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Fill
@@ -63,6 +66,24 @@ fun continuousPath(size: Size, radius: Float): Path =
 fun underLine(inset: Float, radius: Float): Shape = object : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
         Outline.Rounded(RoundRect(Rect(Offset.Zero, size).deflate(inset), CornerRadius((radius - inset).coerceAtLeast(0f))))
+}
+
+/**
+ * What fits into this shape with the same distance [by] to it everywhere. For [continuous] corners a smaller radius
+ * would not do: only arcs of circles stay parallel that way.
+ */
+fun Shape.inset(by: Dp): Shape = object : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val d = with(density) { by.toPx() }
+        val outer = Path().apply { addOutline(this@inset.createOutline(Size(size.width + 2 * d, size.height + 2 * d), layoutDirection, density)) }
+        val band = android.graphics.Path()
+        android.graphics.Paint().apply {
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = 2 * d
+            strokeJoin = android.graphics.Paint.Join.ROUND
+        }.getFillPath(outer.asAndroidPath(), band)
+        return Outline.Generic(Path.combine(PathOperation.Difference, outer, band.asComposePath()).apply { translate(Offset(-d, -d)) })
+    }
 }
 
 /** Only the bottom right corner of such an outline, which ends at [end]. */
