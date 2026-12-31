@@ -27,11 +27,16 @@ import androidx.compose.ui.unit.sp
 
 private val sans = HashMap<Pair<Float, Int>, FontFamily>()
 
-/** The font of the system, Fundamental Sans, in the given weight, with the optical size that belongs to the text size. */
+/**
+ * The font of the system, Fundamental Sans, in the given weight, with the optical size that belongs to the text size.
+ *
+ * Only the axis says the weight, never the style of the text: the system takes a font with axes of its own for a regular
+ * one, and if it is asked for 600 or above, it draws it bolder once more.
+ */
 fun sans(size: Float, weight: Int): FontFamily = sans.getOrPut(size to weight) {
-    FontFamily(Font(DeviceFontFamilyName("sans-serif"), FontWeight(weight),
+    FontFamily(Font(DeviceFontFamilyName("sans-serif"), FontWeight.Normal,
         variationSettings = FontVariation.Settings(FontVariation.weight(weight), FontVariation.opticalSizing(size.sp))))
 }
 
 fun textStyle(size: Float, weight: Int = 500, color: Color = Color.White) =
-    TextStyle(color = color, fontSize = size.sp, fontWeight = FontWeight(weight), fontFamily = sans(size, weight))
+    TextStyle(color = color, fontSize = size.sp, fontFamily = sans(size, weight))
