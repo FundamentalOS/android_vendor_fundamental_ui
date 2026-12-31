@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -86,8 +86,8 @@ fun Shape.inset(by: Dp): Shape = object : Shape {
     }
 }
 
-/** Only the bottom right corner of such an outline, which ends at [end]. */
-fun DrawScope.continuousCorner(end: Offset, radius: Float): Path {
+/** Only the bottom right corner of such an outline, which ends at 0, 0. It takes a while, so it should be kept. */
+fun continuousCorner(radius: Float): Path {
     val side = 6 * radius
     val measure = PathMeasure().apply { setPath(continuousPath(Size(side, side), radius), true) }
     val steps = 400
@@ -95,6 +95,6 @@ fun DrawScope.continuousCorner(end: Offset, radius: Float): Path {
         .filter { d -> measure.getPosition(d).let { it.x > side - radius && it.y > side - radius } }
     return Path().apply {
         measure.getSegment(inside.first(), inside.last(), this, true)
-        translate(end - Offset(side, side))
+        translate(-Offset(side, side))
     }
 }
