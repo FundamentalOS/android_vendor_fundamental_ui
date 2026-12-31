@@ -60,15 +60,19 @@ import kotlin.math.roundToInt
 /** How much darker the material gets on an always-on display with wallpaper. */
 private const val DOZE_DIM = .15f
 
+private val Opaque = { 1f }
+
 /**
  * Fills whatever is drawn inside with the material; its alpha is kept. This is for text and
  * symbols; it needs a layer of its own. Shapes are cheaper with [surface] and [drawMaterial].
  *
  * @param tinted whether the user's own colour takes its place. It is chosen for the wallpaper, so not on a surface.
+ * @param alpha only read while drawing. Better than a graphicsLayer around it, which would be a second layer and cut off
+ * what reaches outside of the box.
  */
 @Composable
-fun Modifier.material(material: Material = Material.Primary, tinted: Boolean = true): Modifier =
-    this then MaterialElement(LocalBackdrop.current, material, tinted)
+fun Modifier.material(material: Material = Material.Primary, tinted: Boolean = true, alpha: () -> Float = Opaque): Modifier =
+    this then MaterialElement(LocalBackdrop.current, material, tinted, alpha)
 
 /** A surface of [material] in the given [shape]. It does not hold content: put that on top, symbols in
  * [Material.Primary] and text in [Material.ink]. [outset] is how far it reaches beyond this element on each side. */
@@ -121,19 +125,22 @@ private class CachedOutline(val shape: Shape) {
 }
 
 private data class MaterialElement(
-    val state: BackdropState, val material: Material, val tinted: Boolean = true, val draw: (DrawScope.(Brush) -> Unit)? = null,
+    val state: BackdropState, val material: Material, val tinted: Boolean = true, val alpha: () -> Float = Opaque,
+    val draw: (DrawScope.(Brush) -> Unit)? = null,
 ) : ModifierNodeElement<MaterialNode>() {
-    override fun create() = MaterialNode(state, material, tinted, draw)
+    override fun create() = MaterialNode(state, material, tinted, alpha, draw)
     override fun update(node: MaterialNode) {
         node.state = state
         node.material = material
         node.tinted = tinted
+        node.alpha = alpha
         node.shapes = draw
     }
 }
 
 private class MaterialNode(
-    var state: BackdropState, var material: Material, var tinted: Boolean, var shapes: (DrawScope.(Brush) -> Unit)?,
+    var state: BackdropState, var material: Material, var tinted: Boolean, var alpha: () -> Float,
+    var shapes: (DrawScope.(Brush) -> Unit)?,
 ) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
     private var bounds by mutableStateOf(Rect.Zero)
     private val layer = Paint()
@@ -200,6 +207,8 @@ private class MaterialNode(
 
     override fun ContentDrawScope.draw() {
         shapes?.let { return drawShapes(it) }
+        layer.alpha = alpha()
+        if (layer.alpha <= 0f) return
         val b = state.backdrop
         val root = state.coordinates
         // Glyphs may reach a little outside of their box.
@@ -212,7 +221,10 @@ private class MaterialNode(
             drawIntoCanvas { it.restore() }
             return
         }
-        if (root == null || !root.isAttached || bounds.width <= 0f) return drawContent()
+        if (root == null || !root.isAttached || bounds.width <= 0f) {
+            if (layer.alpha == 1f) drawContent()
+            return
+        }
         drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size).inflate(pad), layer) }
         drawContent()
         val scale = size.width / bounds.width // of this element within the backdrop
