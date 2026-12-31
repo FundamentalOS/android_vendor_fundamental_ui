@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -62,9 +63,11 @@ fun Modifier.pressable(scale: Float = 1.25f, hold: Int = 0, label: String? = nul
         if (label != null) contentDescription = label
         onClick { click(); true }
     }.graphicsLayer { scaleX = size.value; scaleY = size.value }.pointerInput(hold) {
+        var back: Job? = null
         detectTapGestures(
             onPress = {
                 view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                back?.cancel() // or it would let go of this press as well
                 val grow = scope.launch { size.animateTo(scale, tween(maxOf(110, hold), easing = FastOutSlowInEasing)) }
                 if (hold == 0) {
                     if (tryAwaitRelease()) {
@@ -76,7 +79,7 @@ fun Modifier.pressable(scale: Float = 1.25f, hold: Int = 0, label: String? = nul
                     click()
                     tryAwaitRelease()
                 }
-                scope.launch {
+                back = scope.launch {
                     if (hold == 0) grow.join() else grow.cancelAndJoin()
                     size.animateTo(1f, spring(.45f, 420f))
                 }
