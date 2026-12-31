@@ -73,6 +73,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.fundamentalos.ui.foundation.Standard
 import org.fundamentalos.ui.foundation.continuous
+import org.fundamentalos.ui.foundation.inset
 import org.fundamentalos.ui.foundation.textStyle
 import org.fundamentalos.ui.material.BackdropState
 import org.fundamentalos.ui.material.LocalBackdrop
@@ -145,7 +146,11 @@ fun <T : Any> BoxScope.Panel(
 }
 
 private val MARGIN = 10.dp
+/** From the edge of a panel to what is on it. */
+val PANEL_PADDING = 18.dp
+
 private val CORNER = 36.dp
+private val TILE = continuous(CORNER).inset(PANEL_PADDING)
 private const val CHANGE = 350
 
 @Composable
@@ -153,10 +158,9 @@ private fun <T> Exchange(now: T, content: @Composable (T) -> Unit) = AnimatedCon
     (fadeIn(tween(200, 80)) togetherWith fadeOut(tween(100))).using(SizeTransform(clip = false) { _, _ -> tween(CHANGE, easing = Standard) })
 }) { content(it) }
 
-/** The background of a choice on a panel. */
+/** The background of a choice on a panel. Its corners have the same centre as those of the panel. */
 @Composable
 fun Modifier.panelTile(selected: Boolean = false): Modifier {
     val colors = LocalPanelColors.current
-    val shape = continuous(20.dp)
-    return background(colors.tile, shape).then(if (selected) Modifier.border(2.dp, colors.ink, shape) else Modifier)
+    return background(colors.tile, TILE).then(if (selected) Modifier.border(2.dp, colors.ink, TILE) else Modifier)
 }
