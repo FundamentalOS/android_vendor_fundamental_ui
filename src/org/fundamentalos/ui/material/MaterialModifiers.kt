@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
@@ -61,21 +62,24 @@ private const val DOZE_DIM = .15f
 /**
  * Fills whatever is drawn inside with the material; its alpha is kept. This is for text and
  * symbols; it needs a layer of its own. Shapes are cheaper with [surface] and [drawMaterial].
+ *
+ * @param tinted whether the user's own colour takes its place. It is chosen for the wallpaper, so not on a surface.
  */
 @Composable
-fun Modifier.material(material: Material = Material.Text): Modifier =
-    this then MaterialElement(LocalBackdrop.current, material)
+fun Modifier.material(material: Material = Material.Primary, tinted: Boolean = true): Modifier =
+    this then MaterialElement(LocalBackdrop.current, material, tinted)
 
-/** A surface of [material] in the given [shape]. It does not hold content: put that on top, in [Material.ink]. */
+/** A surface of [material] in the given [shape]. It does not hold content: put that on top, symbols in
+ * [Material.Primary] and text in [Material.ink]. */
 @Composable
-fun Modifier.surface(shape: Shape, material: Material = Material.Control): Modifier {
+fun Modifier.surface(shape: Shape, material: Material = Material.Surface): Modifier {
     val outline = remember(shape) { CachedOutline(shape) }
     return drawMaterial(material) { drawOutline(outline.get(this), it) }
 }
 
 /** Only the outline of the [shape], drawn inside of it. */
 @Composable
-fun Modifier.materialBorder(width: Dp, shape: Shape, material: Material = Material.Text): Modifier {
+fun Modifier.materialBorder(width: Dp, shape: Shape, material: Material = Material.Primary): Modifier {
     val outline = remember(shape) { CachedOutline(shape) }
     return drawMaterial(material) {
         val line = width.toPx()
@@ -87,8 +91,8 @@ fun Modifier.materialBorder(width: Dp, shape: Shape, material: Material = Materi
 
 /** Draws with the material as a brush, without a layer: no more work than drawing the same shapes in one colour. */
 @Composable
-fun Modifier.drawMaterial(material: Material = Material.Text, draw: DrawScope.(Brush) -> Unit): Modifier =
-    this then MaterialElement(LocalBackdrop.current, material, draw)
+fun Modifier.drawMaterial(material: Material = Material.Primary, draw: DrawScope.(Brush) -> Unit): Modifier =
+    this then MaterialElement(LocalBackdrop.current, material, draw = draw)
 
 private class CachedOutline(val shape: Shape) {
     private var size = Size.Unspecified
@@ -103,19 +107,22 @@ private class CachedOutline(val shape: Shape) {
     }
 }
 
-private data class MaterialElement(val state: BackdropState, val material: Material, val draw: (DrawScope.(Brush) -> Unit)? = null) :
-    ModifierNodeElement<MaterialNode>() {
-    override fun create() = MaterialNode(state, material, draw)
+private data class MaterialElement(
+    val state: BackdropState, val material: Material, val tinted: Boolean = true, val draw: (DrawScope.(Brush) -> Unit)? = null,
+) : ModifierNodeElement<MaterialNode>() {
+    override fun create() = MaterialNode(state, material, tinted, draw)
     override fun update(node: MaterialNode) {
         node.state = state
         node.material = material
+        node.tinted = tinted
         node.shapes = draw
         node.invalidate()
     }
 }
 
-private class MaterialNode(var state: BackdropState, var material: Material, var shapes: (DrawScope.(Brush) -> Unit)?) :
-    Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+private class MaterialNode(
+    var state: BackdropState, var material: Material, var tinted: Boolean, var shapes: (DrawScope.(Brush) -> Unit)?,
+) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
     private var bounds by mutableStateOf(Rect.Zero)
     private val layer = Paint()
     private var shader: BitmapShader? = null
@@ -150,7 +157,7 @@ private class MaterialNode(var state: BackdropState, var material: Material, var
         if (tint != null) {
             draw(SolidColor(tint))
             dozeColor()?.let { draw(SolidColor(it)) }
-        } else if (b == null || root == null || !root.isAttached || bounds.width <= 0f) draw(SolidColor(state.plain))
+        } else if (b == null || root == null || !root.isAttached || bounds.width <= 0f) draw(SolidColor(state.plain(material)))
         else {
             draw(brush(b.blurred(material), root.size.toSize(), size.width / bounds.width))
             dozeColor()?.let { draw(SolidColor(it)) }
@@ -161,12 +168,24 @@ private class MaterialNode(var state: BackdropState, var material: Material, var
     private fun dozeColor(): Color? {
         val doze = state.doze()
         if (doze <= 0) return null
-        return if (state.dozeWallpaper) Color.Black.copy(alpha = DOZE_DIM * doze) else (tint()?.let { (state.dozeTint ?: it).dimmed() } ?: material.doze).copy(alpha = doze)
+        if (state.dozeWallpaper) return Color.Black.copy(alpha = DOZE_DIM * doze)
+        return if (tint() == null) material.doze.copy(alpha = doze) else null
     }
 
-    private fun tint() = if (material == Material.Text) state.tint() else null
+    /** What the user has chosen, already as dark as it gets for the always-on display. */
+    private fun tint(): Color? {
+        val alpha = when {
+            !tinted -> return null
+            material == Material.Primary || material == Material.Bright -> 1f
+            material == Material.Secondary -> material.onPanel
+            else -> return null
+        }
+        val lit = state.tint() ?: return null
+        val doze = if (state.dozeWallpaper) 0f else state.doze()
+        return (if (doze > 0) lerp(lit, (state.dozeTint ?: lit).dimmed(), doze) else lit).copy(alpha = alpha)
+    }
 
-    /** As much darker as [Material.Text] gets without a wallpaper. */
+    /** As much darker as [Material.Primary] gets without a wallpaper. */
     private fun Color.dimmed() = Color(red * .78f, green * .78f, blue * .78f)
 
     override fun ContentDrawScope.draw() {
@@ -176,10 +195,10 @@ private class MaterialNode(var state: BackdropState, var material: Material, var
         // Glyphs may reach a little outside of their box.
         val pad = 12 * density
         if (b == null) {
-            if (state.plain == Color.White) return drawContent()
+            val plain = state.plain(material)
             drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size).inflate(pad), layer) }
             drawContent()
-            drawRect(state.plain, Offset(-pad, -pad), Size(size.width + 2 * pad, size.height + 2 * pad), blendMode = BlendMode.SrcIn)
+            drawRect(plain, Offset(-pad, -pad), Size(size.width + 2 * pad, size.height + 2 * pad), blendMode = BlendMode.SrcIn)
             drawIntoCanvas { it.restore() }
             return
         }

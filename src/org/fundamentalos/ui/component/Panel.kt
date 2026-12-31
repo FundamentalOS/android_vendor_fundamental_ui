@@ -83,8 +83,8 @@ import org.fundamentalos.ui.material.surface
  * When [shown] changes to something else, the panel stays, takes on the new size and only its
  * content is exchanged.
  *
- * It needs [LocalBackdrop]. Inside of it, everything made of a [Material] is plain
- * [PanelColors.ink], so what looks right on the wallpaper can be shown on a panel as well.
+ * It needs [LocalBackdrop]. Inside of it, everything made of a [Material] is
+ * [PanelColors.ink] of some opacity, so what looks right on the wallpaper can be shown on a panel as well.
  */
 @Composable
 fun <T : Any> BoxScope.Panel(

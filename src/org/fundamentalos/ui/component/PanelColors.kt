@@ -25,13 +25,13 @@ import org.fundamentalos.ui.material.Material
 class PanelColors private constructor(val dark: Boolean, val material: Material) {
     /** Text and symbols. */
     val ink = material.ink
-    val secondary = ink.copy(alpha = .6f)
+    val secondary = ink.copy(alpha = Material.Secondary.onPanel)
     /** Behind a group or a choice on the panel; Apple's "tertiary fill" on the same material. */
-    val tile = ink.copy(alpha = .155f)
+    val tile = ink.copy(alpha = Material.Surface.onPanel)
 
     companion object {
-        val Dark = PanelColors(true, Material.RegularDark)
-        val Light = PanelColors(false, Material.RegularLight)
+        val Dark = PanelColors(true, Material.PanelDark)
+        val Light = PanelColors(false, Material.PanelLight)
     }
 }
 

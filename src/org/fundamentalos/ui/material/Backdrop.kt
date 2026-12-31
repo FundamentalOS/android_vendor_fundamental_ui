@@ -96,18 +96,21 @@ interface Backdrop {
 @Stable
 class BackdropState(
     val backdrop: Backdrop?,
-    /** Used in place of every material when there is no backdrop. */
-    val plain: Color = Color.White,
+    /** The ink of the panel around: everything is made of it when there is no backdrop. Null: [Material.plain]. */
+    private val ink: Color? = null,
 ) {
     var coordinates: LayoutCoordinates? by mutableStateOf(null)
     /** 1 on the always-on display. */
     var doze: () -> Float = { 0f }
     /** Whether the always-on display shows the wallpaper; without it the material turns grey. */
     var dozeWallpaper by mutableStateOf(false)
-    /** The user's own colour in place of [Material.Text]. Asked for while drawing, because it may follow the wallpaper. */
+    /** The user's own colour in place of [Material.Primary]. Asked for while drawing, because it may follow the wallpaper. */
     var tint: () -> Color? by mutableStateOf({ null })
     /** The same on a black screen, where nothing has to stand out from a wallpaper. */
     var dozeTint: Color? by mutableStateOf(null)
+
+    /** What [m] is where there is no backdrop. */
+    fun plain(m: Material): Color = ink?.copy(alpha = m.onPanel) ?: m.plain
 }
 
 val LocalBackdrop = staticCompositionLocalOf { BackdropState(null) }

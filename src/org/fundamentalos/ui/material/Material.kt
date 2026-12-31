@@ -20,44 +20,58 @@ import androidx.compose.ui.graphics.Color
 
 /**
  * What a surface or a text is made of: the blurred wallpaper, recoloured as
- * contrast * (luma + saturation * (c - luma)) + add, with a layer of white on top.
+ * contrast * (luma + saturation * (c - luma)) + add.
  *
- * Use one of the presets; a new one belongs here and not in an app.
+ * The presets are roles: choose by what something is for, not by how it looks. A new one belongs here and not in an app.
  */
 data class Material(
     val contrast: Float,
-    val saturation: Float,
     val add: Float,
-    /** Opacity of the white layer. */
-    val white: Float = 0f,
-    /** Upper limit of the wallpaper's luma; brighter parts are compressed below it. */
-    val cap: Float = 1f,
-    /** Added on dark wallpapers only. */
-    val lift: Float = 0f,
     /** Standard deviation of the blur in dp. */
-    val sigma: Float = 10f,
-    /** Colour of symbols and text on a surface of this material. */
+    val sigma: Float,
+    val saturation: Float = 1f,
+    /** Up to this luma of the wallpaper nothing changes; brighter parts are compressed below [cap]. */
+    val knee: Float = 1f,
+    val cap: Float = 1f,
+    /** Colour of text on a surface of this material. */
     val ink: Color = Color.White,
+    /** What it is where there is no wallpaper. */
+    val plain: Color = Color(0xff2c2c2c),
     /** What it turns into on the always-on display. */
     val doze: Color = Color(0xff1c1c1c),
+    /** On a panel, everything is made of the panel's ink instead, with this opacity. */
+    val onPanel: Float = 1f,
 ) {
     companion object {
-        /** Bright, colourful: the clock, text and symbols right on the wallpaper. Measured from iPhone screenshots. */
-        val Text = Material(.64f, 1.89f, 152 / 255f, lift = 20 / 255f, doze = Color(0xffc8c8c8))
-        /** Milky white with a tint: what can be touched, such as buttons and the fingerprint sensor. Symbols on it are dark. */
-        val Control = Material(.75f, 4.2f, 175 / 255f, white = .6f, cap = .34f, ink = Color(0xff14181a))
-        /** Dark: a full page or a tile behind white text. */
-        val Page = Material(.75f, 1.6f, 36 / 255f, cap = .40f)
+        /** What the system's scrim leaves of the wallpaper, whose blurred picture is made without it. */
+        private const val SEEN = .8f
 
-        // Apple's "Regular" of iOS 18, from its Figma library. Its two layers come down to one step here, because the
-        // result always stays on one side of the blend modes' bends:
+        // Except for the last two, they are layers of the design, brought down to one step: c * (1 - opacity) + colour * opacity, then
+        // colour dodge, which divides by 1 - its colour. They lie on the wallpaper as it is seen.
+
+        /** What is read first, on the wallpaper and on surfaces: text and symbols. Nearly white. */
+        // #999999 at 80 %, dodge with #707070
+        val Primary = Material(.3566f * SEEN, .8559f, 20f, plain = Color.White, doze = Color(0xffc8c8c8))
+        /** Above everything else: the hands of a clock. White that lets a tenth of the wallpaper through. */
+        val Bright = Material(.1f * SEEN, .9f, 20f, plain = Color.White, doze = Color(0xffc8c8c8))
+        /** What only accompanies it, such as the weekday beside the date or the second hand. Not for small text on its own. */
+        // #C8C8C8 at 60 %, dodge with #2D2D2D
+        val Secondary = Material(.4857f * SEEN, .5714f, 20f, plain = Color(0xffb4b4b4), doze = Color(0xff8c8c8c), onPanel = .6f)
+        /** Behind symbols, a little brighter than the wallpaper. Text needs [SurfaceDim]. */
+        // #0D0D0D at 50 %, dodge with #8C8C8C. The knee is ours: on a bright wallpaper the symbols would be white on white.
+        val Surface = Material(1.1087f * SEEN, .0565f, 20f, knee = .42f / SEEN, cap = .56f / SEEN, onPanel = .155f)
+        /** Darker than the wallpaper: the corner buttons, and whatever has text on it. */
+        // Black at 26 %. The knee is ours.
+        val SurfaceDim = Material(.74f * SEEN, 0f, 34f, knee = .5f / SEEN, cap = .62f / SEEN, onPanel = .155f)
+
+        // Apple's "Regular" of iOS 18, from its Figma library, brought down to one step as well:
         // #B3B3B3 at 82 %, then colour dodge with #383838 = c * .18 * 1.281 + .702 * .82 * 1.281
         /** A panel in the light theme, behind dark text. */
-        val RegularLight = Material(.2307f, 1f, .7376f, sigma = 25f, ink = Color.Black)
+        val PanelLight = Material(.2307f, .7376f, 25f, ink = Color.Black, plain = Color.White)
         // #252525 at 82 %, then overlay with #8C8C8C = c * .18 * 1.098 + .145 * .82 * 1.098
         /** A panel in the dark theme, behind white text. */
-        val RegularDark = Material(.1977f, 1f, .1307f, sigma = 25f)
+        val PanelDark = Material(.1977f, .1307f, 25f)
 
-        val presets = listOf(Text, Control, Page, RegularLight, RegularDark)
+        val presets = listOf(Primary, Bright, Secondary, Surface, SurfaceDim, PanelLight, PanelDark)
     }
 }

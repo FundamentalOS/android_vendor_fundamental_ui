@@ -61,14 +61,14 @@ class StillBackdrop private constructor(
                 for (x in 0 until w) for (p in c) p[y * w + x] *= k
             }
             val behind = area.sumOf { .2126 * Backdrop.linear(c[0][it]) + .7152 * Backdrop.linear(c[1][it]) + .0722 * Backdrop.linear(c[2][it]) } / area.count()
-            val blurs = Material.presets.map { it.sigma }.distinct().associateWith { sigma ->
+            val blurs = (Material.presets.map { it.sigma } + SOFT).distinct().associateWith { sigma ->
                 Array(3) { c[it].copyOf().also { p -> blur(p, w, h, sigma * density / SHRINK) } }
             }
             val soft = blurs.getValue(SOFT)
             var luma = 0.0
             for (i in 0 until w * h) luma += .2126 * soft[0][i] + .7152 * soft[1][i] + .0722 * soft[2][i]
             val scrim = Backdrop.dozeScrimFor(luma / (w * h))
-            return StillBackdrop(full.asImageBitmap(), dim, recolour(soft, w, h, Material(1f, 1f, 0f)), scrim, behind.toFloat(),
+            return StillBackdrop(full.asImageBitmap(), dim, recolour(soft, w, h, Material(1f, 0f, SOFT)), scrim, behind.toFloat(),
                 Material.presets.associateWith { recolour(blurs.getValue(it.sigma), w, h, it) })
         }
 
@@ -115,17 +115,13 @@ class StillBackdrop private constructor(
                 var g = c[1][i]
                 var b = c[2][i]
                 var l = .2126f * r + .7152f * g + .0722f * b
-                if (v.cap < 1 && l > 0) {
-                    val m = v.cap * (1 - exp(-l / v.cap))
+                if (l > v.knee) {
+                    val room = (v.cap - v.knee).coerceAtLeast(.0001f)
+                    val m = v.knee + room * (1 - exp(-(l - v.knee) / room))
                     r *= m / l; g *= m / l; b *= m / l
                     l = m
                 }
-                // On dark wallpapers the iPhone adds a little more (measured at a luma of 0.32 to 0.37).
-                val add = v.add + v.lift * (1 - ((l - .38f) / .12f).coerceIn(0f, 1f))
-                fun f(x: Float): Int {
-                    val y = (v.contrast * (l + v.saturation * (x - l)) + add).coerceIn(0f, 1f)
-                    return ((y + v.white * (1 - y)) * 255).roundToInt()
-                }
+                fun f(x: Float) = ((v.contrast * (l + v.saturation * (x - l)) + v.add).coerceIn(0f, 1f) * 255).roundToInt()
                 (255 shl 24) or (f(r) shl 16) or (f(g) shl 8) or f(b)
             }
             return Bitmap.createBitmap(out, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()

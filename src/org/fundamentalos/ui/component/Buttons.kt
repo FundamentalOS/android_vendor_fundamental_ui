@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.fundamentalos.ui.foundation.PillShape
@@ -41,16 +40,20 @@ import org.fundamentalos.ui.icon.Glyph
 import org.fundamentalos.ui.icon.GlyphIcon
 import org.fundamentalos.ui.interaction.pressable
 import org.fundamentalos.ui.material.Material
+import org.fundamentalos.ui.material.material
 import org.fundamentalos.ui.material.surface
 
 /** A round surface with a symbol on it: ours, or else that of an app. It does nothing by itself. */
 @Composable
-fun RoundFace(glyph: Glyph?, modifier: Modifier = Modifier, icon: Drawable? = null, symbol: Dp = 24.dp, stroke: Float = 2f) =
+fun RoundFace(
+    glyph: Glyph?, modifier: Modifier = Modifier, icon: Drawable? = null, symbol: Dp = 24.dp, stroke: Float = 2f,
+    surface: Material = Material.Surface,
+) =
     Box(modifier, Alignment.Center) {
-        Box(Modifier.fillMaxSize().surface(CircleShape))
-        if (glyph != null) GlyphIcon(glyph, Modifier.size(symbol), Material.Control.ink, stroke)
-        else if (icon != null) Canvas(Modifier.size(symbol)) {
-            icon.setTint(Material.Control.ink.toArgb())
+        Box(Modifier.fillMaxSize().surface(CircleShape, surface))
+        if (glyph != null) GlyphIcon(glyph, Modifier.size(symbol).material(tinted = false), stroke = stroke)
+        else if (icon != null) Canvas(Modifier.size(symbol).material(tinted = false)) {
+            icon.setTint(android.graphics.Color.WHITE)
             icon.setBounds(0, 0, size.width.toInt(), size.height.toInt())
             drawIntoCanvas { icon.draw(it.nativeCanvas) }
         }
@@ -63,10 +66,10 @@ fun RoundButton(glyph: Glyph, label: String, modifier: Modifier = Modifier, size
 @Composable
 fun PillButton(text: String, modifier: Modifier = Modifier, glyph: Glyph? = null, height: Dp = 46.dp, onClick: () -> Unit) =
     Box(modifier.height(height).pressable(1.08f, label = text, onClick = onClick), Alignment.Center) {
-        Box(Modifier.matchParentSize().surface(PillShape))
+        Box(Modifier.matchParentSize().surface(PillShape, Material.SurfaceDim))
         Row(Modifier.padding(horizontal = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            if (glyph != null) GlyphIcon(glyph, Modifier.size(21.dp), Material.Control.ink)
-            BasicText(text, style = textStyle(16f, 600, Material.Control.ink))
+            if (glyph != null) GlyphIcon(glyph, Modifier.size(21.dp), Material.SurfaceDim.ink)
+            BasicText(text, style = textStyle(16f, 600, Material.SurfaceDim.ink))
         }
     }
 
