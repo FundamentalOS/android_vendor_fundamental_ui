@@ -51,6 +51,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
@@ -70,23 +71,35 @@ fun Modifier.material(material: Material = Material.Primary, tinted: Boolean = t
     this then MaterialElement(LocalBackdrop.current, material, tinted)
 
 /** A surface of [material] in the given [shape]. It does not hold content: put that on top, symbols in
- * [Material.Primary] and text in [Material.ink]. */
+ * [Material.Primary] and text in [Material.ink]. [outset] is how far it reaches beyond this element on each side. */
 @Composable
-fun Modifier.surface(shape: Shape, material: Material = Material.Surface): Modifier {
+fun Modifier.surface(shape: Shape, material: Material = Material.Surface, outset: DpSize = DpSize.Zero): Modifier {
     val outline = remember(shape) { CachedOutline(shape) }
-    return drawMaterial(material) { drawOutline(outline.get(this), it) }
+    return drawMaterial(material) {
+        val x = outset.width.toPx()
+        val y = outset.height.toPx()
+        translate(-x, -y) { drawOutline(outline.get(this, Size(size.width + 2 * x, size.height + 2 * y)), it) }
+    }
 }
 
 /** Only the outline of the [shape], drawn inside of it. */
 @Composable
-fun Modifier.materialBorder(width: Dp, shape: Shape, material: Material = Material.Primary): Modifier {
+fun Modifier.materialBorder(width: Dp, shape: Shape, material: Material = Material.Primary): Modifier =
+    materialBorder({ width }, { DpSize.Zero }, shape, material)
+
+/** The same for a border that is animated: both are only read while drawing. [outset] is how far it is outside, on each side. */
+@Composable
+fun Modifier.materialBorder(width: () -> Dp, outset: () -> DpSize, shape: Shape, material: Material = Material.Primary): Modifier {
     val outline = remember(shape) { CachedOutline(shape) }
-    return drawMaterial(material) {
-        val line = width.toPx()
-        translate(line / 2, line / 2) {
-            drawOutline(outline.get(this, Size(size.width - line, size.height - line)), it, style = Stroke(line))
+    val border: DrawScope.(Brush) -> Unit = remember(outline, width, outset) {
+        {
+            val line = width().toPx()
+            val x = outset().width.toPx() - line / 2
+            val y = outset().height.toPx() - line / 2
+            translate(-x, -y) { drawOutline(outline.get(this, Size(size.width + 2 * x, size.height + 2 * y)), it, style = Stroke(line)) }
         }
     }
+    return drawMaterial(material, border)
 }
 
 /** Draws with the material as a brush, without a layer: no more work than drawing the same shapes in one colour. */
