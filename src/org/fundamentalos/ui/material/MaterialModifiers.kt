@@ -103,13 +103,14 @@ fun Modifier.materialBorder(width: () -> Dp, outset: () -> DpSize, shape: Shape,
             translate(-x, -y) { drawOutline(outline.get(this, Size(size.width + 2 * x, size.height + 2 * y)), it, style = Stroke(line)) }
         }
     }
-    return drawMaterial(material, border)
+    return drawMaterial(material, draw = border)
 }
 
-/** Draws with the material as a brush, without a layer: no more work than drawing the same shapes in one colour. */
+/** Draws with the material as a brush, without a layer: no more work than drawing the same shapes in one colour.
+ * [tinted] is as in [Modifier.material]. */
 @Composable
-fun Modifier.drawMaterial(material: Material = Material.Primary, draw: DrawScope.(Brush) -> Unit): Modifier =
-    this then MaterialElement(LocalBackdrop.current, material, draw = draw)
+fun Modifier.drawMaterial(material: Material = Material.Primary, tinted: Boolean = true, draw: DrawScope.(Brush) -> Unit): Modifier =
+    this then MaterialElement(LocalBackdrop.current, material, tinted, draw = draw)
 
 private class CachedOutline(val shape: Shape) {
     private var size = Size.Unspecified
