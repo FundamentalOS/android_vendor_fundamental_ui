@@ -154,9 +154,9 @@ private val TILE = continuous(CORNER).inset(PANEL_PADDING)
 private const val CHANGE = 350
 
 @Composable
-private fun <T> Exchange(now: T, content: @Composable (T) -> Unit) = AnimatedContent(now, transitionSpec = {
-    (fadeIn(tween(200, 80)) togetherWith fadeOut(tween(100))).using(SizeTransform(clip = false) { _, _ -> tween(CHANGE, easing = Standard) })
-}) { content(it) }
+fun <T> Exchange(now: T, key: (T) -> Any? = { it }, clip: Boolean = false, content: @Composable (T) -> Unit) = AnimatedContent(now, transitionSpec = {
+    (fadeIn(tween(200, 80)) togetherWith fadeOut(tween(100))).using(SizeTransform(clip) { _, _ -> tween(CHANGE, easing = Standard) })
+}, contentKey = key) { content(it) }
 
 /** The background of a choice on a panel. Its corners have the same centre as those of the panel. */
 @Composable
