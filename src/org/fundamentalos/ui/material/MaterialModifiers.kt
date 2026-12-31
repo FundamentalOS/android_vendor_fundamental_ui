@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -129,7 +129,6 @@ private data class MaterialElement(
         node.material = material
         node.tinted = tinted
         node.shapes = draw
-        node.invalidate()
     }
 }
 
@@ -140,8 +139,6 @@ private class MaterialNode(
     private val layer = Paint()
     private var shader: BitmapShader? = null
     private var shaderOf: ImageBitmap? = null
-
-    fun invalidate() { bounds = bounds.translate(0f, 0f) }
 
     override fun onGloballyPositioned(coordinates: LayoutCoordinates) {
         val root = state.coordinates?.takeIf { it.isAttached } ?: return
