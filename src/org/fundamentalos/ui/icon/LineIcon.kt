@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,11 +27,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.PathParser
 
-@Composable
-fun GlyphIcon(glyph: Glyph, modifier: Modifier = Modifier, color: Color = Color.White, stroke: Float = 1.5f) =
-    LineIcon(remember(glyph) { glyph.paths.toList() }, modifier, color, stroke)
-
-/** SVG paths on a 24 x 24 grid, as in [Glyph]. */
+/** SVG paths on a 24 x 24 grid, for icons that come as data. One that starts with "!" is filled, the others are lines. */
 @Composable
 fun LineIcon(lines: List<String>, modifier: Modifier = Modifier, color: Color = Color.White, stroke: Float = 1.5f) {
     val paths = remember(lines) {

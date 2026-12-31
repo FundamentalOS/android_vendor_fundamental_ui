@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,25 +34,25 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import org.fundamentalos.ui.R
 import org.fundamentalos.ui.foundation.PillShape
 import org.fundamentalos.ui.foundation.textStyle
-import org.fundamentalos.ui.icon.Glyph
-import org.fundamentalos.ui.icon.GlyphIcon
+import org.fundamentalos.ui.icon.SymbolIcon
 import org.fundamentalos.ui.interaction.pressable
 import org.fundamentalos.ui.material.Material
 import org.fundamentalos.ui.material.material
 import org.fundamentalos.ui.material.surface
 
-/** A round surface with a symbol on it: ours, or else that of an app. It does nothing by itself. */
+/** A round surface with a symbol on it: the drawable [symbol], or else the [icon] of an app. It does nothing by itself. */
 @Composable
 fun RoundFace(
-    glyph: Glyph?, modifier: Modifier = Modifier, icon: Drawable? = null, symbol: Dp = 24.dp, stroke: Float = 2f,
+    symbol: Int?, modifier: Modifier = Modifier, icon: Drawable? = null, symbolSize: Dp = 24.dp,
     surface: Material = Material.Surface,
 ) =
     Box(modifier, Alignment.Center) {
         Box(Modifier.fillMaxSize().surface(CircleShape, surface))
-        if (glyph != null) GlyphIcon(glyph, Modifier.size(symbol).material(tinted = false), stroke = stroke)
-        else if (icon != null) Canvas(Modifier.size(symbol).material(tinted = false)) {
+        if (symbol != null) SymbolIcon(symbol, Modifier.size(symbolSize).material(tinted = false))
+        else if (icon != null) Canvas(Modifier.size(symbolSize).material(tinted = false)) {
             icon.setTint(android.graphics.Color.WHITE)
             icon.setBounds(0, 0, size.width.toInt(), size.height.toInt())
             drawIntoCanvas { icon.draw(it.nativeCanvas) }
@@ -60,15 +60,15 @@ fun RoundFace(
     }
 
 @Composable
-fun RoundButton(glyph: Glyph, label: String, modifier: Modifier = Modifier, size: Dp = 40.dp, onClick: () -> Unit) =
-    RoundFace(glyph, modifier.size(size).pressable(1.15f, label = label, onClick = onClick), symbol = size * .55f, stroke = 1.9f)
+fun RoundButton(symbol: Int, label: String, modifier: Modifier = Modifier, size: Dp = 40.dp, onClick: () -> Unit) =
+    RoundFace(symbol, modifier.size(size).pressable(1.15f, label = label, onClick = onClick), symbolSize = size * .55f)
 
 @Composable
-fun PillButton(text: String, modifier: Modifier = Modifier, glyph: Glyph? = null, height: Dp = 46.dp, onClick: () -> Unit) =
+fun PillButton(text: String, modifier: Modifier = Modifier, symbol: Int? = null, height: Dp = 46.dp, onClick: () -> Unit) =
     Box(modifier.height(height).pressable(1.08f, label = text, onClick = onClick), Alignment.Center) {
         Box(Modifier.matchParentSize().surface(PillShape, Material.SurfaceDim))
         Row(Modifier.padding(horizontal = 22.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            if (glyph != null) GlyphIcon(glyph, Modifier.size(21.dp), Material.SurfaceDim.ink)
+            if (symbol != null) SymbolIcon(symbol, Modifier.size(21.dp), Material.SurfaceDim.ink)
             BasicText(text, style = textStyle(16f, 600, Material.SurfaceDim.ink))
         }
     }
@@ -77,5 +77,5 @@ fun PillButton(text: String, modifier: Modifier = Modifier, glyph: Glyph? = null
 @Composable
 fun RemoveBadge(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) =
     Box(modifier.size(36.dp).pressable(label = label, onClick = onClick), Alignment.Center) {
-        RoundFace(Glyph.Minus, Modifier.size(22.dp), symbol = 18.dp, stroke = 2.6f)
+        RoundFace(R.drawable.ic_fundamental_minus, Modifier.size(22.dp), symbolSize = 18.dp)
     }
