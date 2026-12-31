@@ -37,8 +37,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -92,8 +95,8 @@ fun <T : Any> BoxScope.Panel(
     shown: T?,
     title: (T) -> String,
     onClose: () -> Unit,
-    /** Space left free below. */
-    bottom: (T) -> Dp = { 10.dp },
+    /** Space left free below; it always stays above the navigation bar. */
+    bottom: (T) -> Dp = { MARGIN },
     dark: Boolean = isSystemInDarkTheme(),
     /** Whether a tap outside only closes the panel. If not, what is behind stays usable and closes it itself. */
     modal: Boolean = true,
@@ -106,11 +109,12 @@ fun <T : Any> BoxScope.Panel(
     if (shown != null && modal) Box(Modifier.fillMaxSize().clickable(null, null, onClick = onClose))
     AnimatedVisibility(shown != null, Modifier.align(Alignment.BottomCenter), slideInVertically { it } + fadeIn(), slideOutVertically { it } + fadeOut()) {
         val now = last ?: return@AnimatedVisibility // on its way out it still shows the last one
-        val below by animateDpAsState(bottom(now), tween(CHANGE, easing = Standard))
+        val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val below by animateDpAsState(maxOf(bottom(now), navigation), tween(CHANGE, easing = Standard))
         val scope = rememberCoroutineScope()
         val drag = remember { Animatable(0f) }
         LaunchedEffect(shown) { if (shown != null) drag.animateTo(0f) }
-        Box(Modifier.offset { IntOffset(0, drag.value.roundToInt()) }.padding(start = 10.dp, end = 10.dp, bottom = below).fillMaxWidth()
+        Box(Modifier.offset { IntOffset(0, drag.value.roundToInt()) }.padding(start = MARGIN, end = MARGIN, bottom = below).fillMaxWidth()
             .semantics { paneTitle = title(now); dismiss { close(); true } }.clip(RoundedCornerShape(CORNER)).pointerInput(Unit) {}) {
             Box(Modifier.matchParentSize().surface(continuous(CORNER), colors.material))
             CompositionLocalProvider(
@@ -140,6 +144,7 @@ fun <T : Any> BoxScope.Panel(
     }
 }
 
+private val MARGIN = 10.dp
 private val CORNER = 36.dp
 private const val CHANGE = 350
 
