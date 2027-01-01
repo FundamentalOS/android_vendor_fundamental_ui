@@ -52,6 +52,7 @@ import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
@@ -119,12 +120,14 @@ fun Modifier.drawMaterial(material: Material = Material.Primary, tinted: Boolean
 private class CachedOutline(val shape: Shape) {
     private var size = Size.Unspecified
     private var density = 0f
+    private var direction = LayoutDirection.Ltr
     private var outline: Outline? = null
 
     fun get(scope: DrawScope, s: Size = scope.size): Outline {
-        outline?.let { if (s == size && scope.density == density) return it }
+        outline?.let { if (s == size && scope.density == density && scope.layoutDirection == direction) return it }
         size = s
         density = scope.density
+        direction = scope.layoutDirection
         return shape.createOutline(s, scope.layoutDirection, scope).also { outline = it }
     }
 }

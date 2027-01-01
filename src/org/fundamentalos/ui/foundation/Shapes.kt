@@ -38,13 +38,19 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.kyant.shapes.Capsule
+import com.kyant.shapes.RectangleCornerRadii
 import com.kyant.shapes.RoundedRectangle
+import com.kyant.shapes.UnevenRoundedRectangle
 
 /**
  * Round corners whose curvature grows and falls gradually, like those of the Weather app. Use this
  * instead of RoundedCornerShape everywhere. Circles stay CircleShape.
  */
 fun continuous(radius: Dp): Shape = RoundedRectangle(radius)
+
+/** The same with a radius for each corner. */
+fun continuous(topStart: Dp, topEnd: Dp, bottomEnd: Dp, bottomStart: Dp): Shape =
+    UnevenRoundedRectangle(RectangleCornerRadii(topStart, topEnd, bottomEnd, bottomStart))
 
 /** Round ends, for buttons that are wider than high. */
 val PillShape: Shape = Capsule()
