@@ -75,14 +75,18 @@ fun Modifier.material(material: Material = Material.Primary, tinted: Boolean = t
     this then MaterialElement(LocalBackdrop.current, material, tinted, alpha)
 
 /** A surface of [material] in the given [shape]. It does not hold content: put that on top, symbols in
- * [Material.Primary] and text in [Material.ink]. [outset] is how far it reaches beyond this element on each side. */
+ * [Material.Primary] and text in [Material.ink]. [outset] is how far it reaches beyond this element on each side.
+ * It is gone halfway to the always-on display, where only what is on it stays. */
 @Composable
 fun Modifier.surface(shape: Shape, material: Material = Material.Surface, outset: DpSize = DpSize.Zero): Modifier {
     val outline = remember(shape) { CachedOutline(shape) }
+    val backdrop = LocalBackdrop.current
     return drawMaterial(material) {
+        val alpha = 1 - 2 * backdrop.doze()
+        if (alpha <= 0) return@drawMaterial
         val x = outset.width.toPx()
         val y = outset.height.toPx()
-        translate(-x, -y) { drawOutline(outline.get(this, Size(size.width + 2 * x, size.height + 2 * y)), it) }
+        translate(-x, -y) { drawOutline(outline.get(this, Size(size.width + 2 * x, size.height + 2 * y)), it, alpha) }
     }
 }
 
