@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2026 FundamentalOS
+ * Copyright (C) 2026-2027 FundamentalOS
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,6 +18,7 @@ package org.fundamentalos.ui.component
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import org.fundamentalos.ui.material.Material
 
 /** What to draw with on a panel. */
@@ -28,6 +29,8 @@ class PanelColors private constructor(val dark: Boolean, val material: Material)
     val secondary = ink.copy(alpha = Material.Secondary.onPanel)
     /** Behind a group or a choice on the panel; Apple's "tertiary fill" on the same material. */
     val tile = ink.copy(alpha = Material.Surface.onPanel)
+    /** Behind a control that lies on the blurred screen itself. There, dark ones look dull in the light theme. */
+    val control = if (dark) tile else Color.White.copy(alpha = .45f)
 
     companion object {
         val Dark = PanelColors(true, Material.PanelDark)
